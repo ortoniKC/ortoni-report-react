@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/sheet";
 import { FilterBar } from "../common/filterBar";
 import { TestDetails } from "./TestDetails";
+import { FloatingTestNavigation } from "./FloatingTestNavigation";
 import {
   Tooltip,
   TooltipContent,
@@ -73,11 +74,6 @@ export const TestList = memo(
       }
     }, [isAllExpanded, tests.tests]);
 
-    const handleTestClick = useCallback((test: TestResultItem) => {
-      setSearchParams({ id: test.key }, { replace: true });
-      setSelectedTest(test);
-      setOpen(true);
-    }, [setSearchParams]);
 
     /** ─────────────────────────────
      * Flatten all tests (for filters)
@@ -116,6 +112,27 @@ export const TestList = memo(
       filtered.forEach((t, i) => map.set(t.key, i));
       return map;
     }, [filtered]);
+
+    const handleTestClick = useCallback(
+      (test: TestResultItem) => {
+        setSearchParams({ id: test.key }, { replace: true });
+        setSelectedTest(test);
+        setOpen(true);
+        const idx = filteredIndexMap.get(test.key);
+        if (idx !== undefined && idx !== -1) {
+          setFocusedIndex(idx);
+        }
+      },
+      [setSearchParams, filteredIndexMap]
+    );
+
+    const currentIndex = useMemo(() => {
+      if (selectedTest) {
+        const idx = filteredIndexMap.get(selectedTest.key);
+        if (idx !== undefined && idx !== -1) return idx;
+      }
+      return focusedIndex;
+    }, [selectedTest, filteredIndexMap, focusedIndex]);
 
     // Deep linking: Handle id from URL
     // Bug fix: use filteredIndexMap (not flattened) so focusedIndex matches the
@@ -192,6 +209,73 @@ export const TestList = memo(
       });
     }, []);
 
+    // ─── Next / Previous Navigation Helpers (J / K) ────────────────────────
+    const handleNext = useCallback(() => {
+      if (filtered.length === 0) return;
+      const currentIdx = selectedTest
+        ? (filteredIndexMap.get(selectedTest.key) ?? focusedIndex)
+        : focusedIndex;
+
+      if (currentIdx < filtered.length - 1) {
+        const nextIdx = currentIdx + 1;
+        const nextTest = filtered[nextIdx];
+        ensureFileExpanded(nextTest.filePath);
+        shouldScrollRef.current = true;
+        setFocusedIndex(nextIdx);
+        if (open || selectedTest) {
+          handleTestClick(nextTest);
+        }
+      } else {
+        triggerEdgeShake("bottom");
+      }
+    }, [
+      filtered,
+      selectedTest,
+      filteredIndexMap,
+      focusedIndex,
+      ensureFileExpanded,
+      open,
+      handleTestClick,
+      triggerEdgeShake,
+    ]);
+
+    const handlePrev = useCallback(() => {
+      if (filtered.length === 0) return;
+      const currentIdx = selectedTest
+        ? (filteredIndexMap.get(selectedTest.key) ?? focusedIndex)
+        : focusedIndex;
+
+      if (currentIdx > 0) {
+        const prevIdx = currentIdx - 1;
+        const prevTest = filtered[prevIdx];
+        ensureFileExpanded(prevTest.filePath);
+        shouldScrollRef.current = true;
+        setFocusedIndex(prevIdx);
+        if (open || selectedTest) {
+          handleTestClick(prevTest);
+        }
+      } else if (currentIdx === -1 && filtered.length > 0) {
+        const firstTest = filtered[0];
+        ensureFileExpanded(firstTest.filePath);
+        shouldScrollRef.current = true;
+        setFocusedIndex(0);
+        if (open || selectedTest) {
+          handleTestClick(firstTest);
+        }
+      } else {
+        triggerEdgeShake("top");
+      }
+    }, [
+      filtered,
+      selectedTest,
+      filteredIndexMap,
+      focusedIndex,
+      ensureFileExpanded,
+      open,
+      handleTestClick,
+      triggerEdgeShake,
+    ]);
+
     /** ─────────────────────────────
      * Keyboard navigation J/K (and aliases ArrowDown/ArrowUp, Enter, Escape)
      * Fixes: #1 cross-file nav, #3 auto-expand, #4 K at -1, #5 spurious click,
@@ -201,14 +285,21 @@ export const TestList = memo(
       const handleKeyDown = (e: KeyboardEvent) => {
         if (
           e.target instanceof HTMLInputElement ||
-          e.target instanceof HTMLTextAreaElement
+          e.target instanceof HTMLTextAreaElement ||
+          (e.target as HTMLElement)?.isContentEditable
         ) {
           return;
         }
 
+        // Avoid stealing Cmd+K or Ctrl+K which is reserved for CommandPalette
+        if (e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey)) {
+          return;
+        }
+
         const key = e.key.toLowerCase();
-        const isNext = key === "j" || key === "arrowdown";
-        const isPrev = key === "k" || key === "arrowup";
+        // Support J / K, ArrowDown / ArrowUp, and Ctrl+J
+        const isNext = (key === "j" || key === "arrowdown") && !e.metaKey && !e.altKey;
+        const isPrev = (key === "k" || key === "arrowup") && !e.metaKey && !e.ctrlKey && !e.altKey;
         const isEnter = key === "enter";
         const isEscape = key === "escape";
 
@@ -226,47 +317,10 @@ export const TestList = memo(
         }
 
         if (isNext) {
-          // #4/#11: Unified cross-file navigation, no per-file constraint
-          if (focusedIndex < filtered.length - 1) {
-            const nextIdx = focusedIndex + 1;
-            const nextTest = filtered[nextIdx];
-            // #3: Auto-expand if collapsed
-            ensureFileExpanded(nextTest.filePath);
-            shouldScrollRef.current = true;
-            setFocusedIndex(nextIdx);
-            // #5: Only call handleTestClick if sheet is open AND test actually changed
-            if (open && nextTest.key !== selectedTest?.key) {
-              handleTestClick(nextTest);
-            }
-          } else {
-            // #9: At end of list — shake
-            triggerEdgeShake("bottom");
-          }
+          handleNext();
         } else if (isPrev) {
-          // #4: Fix K when focusedIndex is -1 or 0
-          if (focusedIndex > 0) {
-            const prevIdx = focusedIndex - 1;
-            const prevTest = filtered[prevIdx];
-            // #3: Auto-expand if collapsed
-            ensureFileExpanded(prevTest.filePath);
-            shouldScrollRef.current = true;
-            setFocusedIndex(prevIdx);
-            // #5: Only call handleTestClick if sheet is open AND test actually changed
-            if (open && prevTest.key !== selectedTest?.key) {
-              handleTestClick(prevTest);
-            }
-          } else if (focusedIndex === -1 && filtered.length > 0) {
-            // #4: K when nothing selected → jump to first item
-            const firstTest = filtered[0];
-            ensureFileExpanded(firstTest.filePath);
-            shouldScrollRef.current = true;
-            setFocusedIndex(0);
-            if (open) handleTestClick(firstTest);
-          } else {
-            // #9: At start of list — shake
-            triggerEdgeShake("top");
-          }
-        } else if (isEnter && focusedIndex >= 0) {
+          handlePrev();
+        } else if (isEnter && focusedIndex >= 0 && filtered[focusedIndex]) {
           handleTestClick(filtered[focusedIndex]);
         }
       };
@@ -274,14 +328,13 @@ export const TestList = memo(
       window.addEventListener("keydown", handleKeyDown);
       return () => window.removeEventListener("keydown", handleKeyDown);
     }, [
-      filtered,
-      focusedIndex,
-      open,
-      handleTestClick,
-      selectedTest,
+      handleNext,
+      handlePrev,
       handleClose,
-      ensureFileExpanded,
-      triggerEdgeShake,
+      open,
+      focusedIndex,
+      filtered,
+      handleTestClick,
     ]);
 
     /** ─────────────────────────────
@@ -502,6 +555,12 @@ export const TestList = memo(
               test={selectedTest}
               testHistories={tests.testHistories}
               allTests={flattened}
+              onNext={handleNext}
+              onPrevious={handlePrev}
+              hasNext={currentIndex < filtered.length - 1}
+              hasPrevious={currentIndex > 0}
+              currentIndex={currentIndex}
+              totalTests={filtered.length}
             />
             <SheetDescription className="sr-only">
               Test Details
@@ -629,6 +688,20 @@ export const TestList = memo(
               </div>
             </div>
           </motion.div>
+        )}
+
+        {/* Floating Test Navigation when Sheet is closed */}
+        {!open && filtered.length > 0 && (
+          <div className="fixed bottom-6 right-6 z-40">
+            <FloatingTestNavigation
+              onNext={handleNext}
+              onPrevious={handlePrev}
+              hasNext={currentIndex < filtered.length - 1}
+              hasPrevious={currentIndex > 0}
+              currentIndex={currentIndex}
+              totalTests={filtered.length}
+            />
+          </div>
         )}
       </>
     );

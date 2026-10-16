@@ -9,15 +9,28 @@ import { TestAnnotations } from "./TestAnnotations";
 import { TestTabs } from "./TestTabs";
 import { TestHeader } from "./header/TestHeader";
 import { TestExportActions } from "./TestExportActions";
+import { FloatingTestNavigation } from "./FloatingTestNavigation";
 
 export function TestDetails({
   test,
   testHistories,
   allTests = [],
+  onNext,
+  onPrevious,
+  hasNext = false,
+  hasPrevious = false,
+  currentIndex,
+  totalTests,
 }: {
   test: TestResultItem | null;
   testHistories: TestHistory[];
   allTests?: TestResultItem[];
+  onNext?: () => void;
+  onPrevious?: () => void;
+  hasNext?: boolean;
+  hasPrevious?: boolean;
+  currentIndex?: number;
+  totalTests?: number;
 }) {
   const allAttempts = useMemo(() => {
     return test ? allTests.filter((t) => t.testId === test.testId) : [];
@@ -42,7 +55,7 @@ export function TestDetails({
   const testHistory = testHistories.find((h) => h.testId === test.testId);
 
   return (
-    <div className="h-full flex flex-col border bg-background overflow-hidden">
+    <div className="h-full flex flex-col border bg-background overflow-hidden relative">
       {/* Header Section */}
       <div className="p-5 border-b bg-muted/30">
         <div className="flex items-start justify-between gap-4 mb-3">
@@ -55,7 +68,7 @@ export function TestDetails({
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-5 custom-scrollbar">
+      <div className="flex-1 overflow-y-auto p-5 pb-20 custom-scrollbar">
         {/* Media Section */}
         <TestAttachments test={test} toFileUrl={toFileUrl} />
         {/* Annotations Section */}
@@ -63,6 +76,20 @@ export function TestDetails({
         {/* Tabbed Section */}
         <TestTabs test={test} history={testHistory} allAttempts={allAttempts} />
       </div>
+
+      {/* Floating Bottom-Right Next / Previous Navigation */}
+      {onNext && onPrevious && (
+        <div className="absolute bottom-5 right-5 z-30">
+          <FloatingTestNavigation
+            onNext={onNext}
+            onPrevious={onPrevious}
+            hasNext={hasNext}
+            hasPrevious={hasPrevious}
+            currentIndex={currentIndex}
+            totalTests={totalTests}
+          />
+        </div>
+      )}
     </div>
   );
 }
