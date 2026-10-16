@@ -100,6 +100,8 @@ export default function MasonryGallery({ tests }: MasonryGalleryProps) {
                   <motion.img
                     src={imageInfo.src}
                     alt={imageInfo.testName}
+                    loading="lazy"
+                    decoding="async"
                     className={`w-full rounded-lg object-cover transition-all duration-300 ease-in-out ${hovered === null
                       ? "blur-0 scale-100"
                       : hovered === index

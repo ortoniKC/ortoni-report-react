@@ -104,7 +104,7 @@ export const TestList = memo(
     }, [tests]);
 
     const [filtered, setFiltered] = useState(flattened);
-    const [filteredKeys, setFilteredKeys] = useState<Set<string>>(new Set());
+    const filteredKeys = useMemo(() => new Set(filtered.map((t) => t.key)), [filtered]);
 
     // #10: O(1) key → filtered-index lookup (avoids findIndex per virtualizer row)
     const filteredIndexMap = useMemo<Map<string, number>>(() => {
@@ -163,11 +163,8 @@ export const TestList = memo(
       }, { replace: true });
     }, [setSearchParams]);
 
-    // Update filtered keys whenever filtered changes
+    // Resync focusedIndex and expanded files whenever filtered changes
     useEffect(() => {
-      const keys = new Set(filtered.map((t) => t.key));
-      setFilteredKeys(keys);
-
       // Bug fix: if the sheet is open with a selectedTest, resync focusedIndex
       // to that test's new position in the filtered array instead of blindly
       // resetting to -1 (which would desync the sheet from keyboard navigation).
@@ -190,8 +187,7 @@ export const TestList = memo(
           return next;
         });
       }
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [filtered, flattened.length]);
+    }, [filtered, flattened.length, selectedTest]);
 
     // ─── #9: Edge shake helper ───────────────────────────────────────────────
     const triggerEdgeShake = useCallback((edge: "top" | "bottom") => {
@@ -342,20 +338,55 @@ export const TestList = memo(
      */
     const virtualData = useMemo(() => {
       const data: any[] = [];
-      Object.entries(tests.tests ?? {}).map(([filePath, suites]) => {
-        const hasVisible = Object.values(suites ?? {}).some(suiteData =>
-          ensureArray(suiteData).some(t => filteredKeys.has(t.key))
-        );
+      Object.entries(tests.tests ?? {}).forEach(([filePath, suites]) => {
+        const testsInFile: TestResultItem[] = [];
+        Object.values(suites ?? {}).forEach((suiteData) => {
+          ensureArray(suiteData).forEach((t: TestResultItem) => {
+            if (filteredKeys.has(t.key)) {
+              testsInFile.push(t);
+            }
+          });
+        });
 
-        if (!hasVisible) return;
+        if (testsInFile.length === 0) return;
 
-        data.push({ type: 'header', filePath, suites, key: `header:${filePath}` });
+        // Precompute counts for header to eliminate repeated calculations on scroll
+        const counts = { passed: 0, failed: 0, flaky: 0, skipped: 0 };
+        for (let i = 0; i < testsInFile.length; i++) {
+          const s = testsInFile[i].status;
+          if (s === "passed") counts.passed++;
+          else if (
+            s === "failed" ||
+            s === "timedOut" ||
+            s === "interrupted" ||
+            s === "expected" ||
+            s === "unexpected"
+          ) {
+            counts.failed++;
+          } else if (s === "flaky") {
+            counts.flaky++;
+          } else if (s === "skipped") {
+            counts.skipped++;
+          }
+        }
+
+        data.push({
+          type: "header",
+          filePath,
+          suites,
+          counts,
+          key: `header:${filePath}`,
+        });
 
         if (expandedFiles.has(filePath)) {
-          Object.entries(suites ?? {}).map(([suiteName, suiteData]) => {
-            ensureArray(suiteData).map(t => {
+          Object.entries(suites ?? {}).forEach(([suiteName, suiteData]) => {
+            ensureArray(suiteData).forEach((t: TestResultItem) => {
               if (filteredKeys.has(t.key)) {
-                data.push({ type: 'test', test: { ...t, suite: suiteName }, key: t.key });
+                data.push({
+                  type: "test",
+                  test: { ...t, suite: suiteName },
+                  key: t.key,
+                });
               }
             });
           });
@@ -394,26 +425,15 @@ export const TestList = memo(
     }, [focusedIndex]);
 
     /** ─────────────────────────────
-     * Calculate summary for a file/suite
+     * Render precomputed status summary for a file header
      */
-    const getStatusSummary = (testArray: TestResultItem[]) => {
-      const visible = testArray.filter((t) => filteredKeys.has(t.key));
-      const counts = visible.reduce(
-        (acc, t) => {
-          let status: string = t.status;
-          if (
-            ["failed", "timedOut", "interrupted", "expected", "unexpected"].includes(
-              status
-            )
-          ) {
-            status = "failed";
-          }
-          acc[status] = (acc[status] || 0) + 1;
-          return acc;
-        },
-        {} as Record<string, number>
-      );
-
+    const renderStatusSummary = (counts: {
+      passed: number;
+      failed: number;
+      flaky: number;
+      skipped: number;
+    }) => {
+      if (!counts) return null;
       return (
         <div className="flex gap-1.5 text-[10px] font-semibold">
           {counts.passed > 0 && (
@@ -661,9 +681,7 @@ export const TestList = memo(
                               {item.filePath}
                             </h3>
                             <div className="shrink-0">
-                              {getStatusSummary(
-                                Object.values(item.suites ?? {}).flatMap((s) => ensureArray(s))
-                              )}
+                              {renderStatusSummary(item.counts)}
                             </div>
                           </div>
                           <motion.div

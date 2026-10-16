@@ -58,33 +58,42 @@ const chartConfig = {
 
 export const OverallExecutionResult = memo((props: { summary: Summary; className?: string; borderless?: boolean }) => {
   const { summary, className, borderless } = props;
-  const summaryChartData = [
-    {
-      status: "pass",
-      tests: summary.overAllResult.pass,
-      fill: "var(--color-pass)",
-    },
-    {
-      status: "failed",
-      tests: summary.overAllResult.fail,
-      fill: "var(--color-failed)",
-    },
-    {
-      status: "skip",
-      tests: summary.overAllResult.skip,
-      fill: "var(--color-skip)",
-    },
-    {
-      status: "retry",
-      tests: summary.overAllResult.retry,
-      fill: "var(--color-retry)",
-    },
-    {
-      status: "flaky",
-      tests: summary.overAllResult.flaky,
-      fill: "var(--color-flaky)",
-    },
-  ];
+  const summaryChartData = React.useMemo(
+    () => [
+      {
+        status: "pass",
+        tests: summary.overAllResult.pass,
+        fill: "var(--color-pass)",
+      },
+      {
+        status: "failed",
+        tests: summary.overAllResult.fail,
+        fill: "var(--color-failed)",
+      },
+      {
+        status: "skip",
+        tests: summary.overAllResult.skip,
+        fill: "var(--color-skip)",
+      },
+      {
+        status: "retry",
+        tests: summary.overAllResult.retry,
+        fill: "var(--color-retry)",
+      },
+      {
+        status: "flaky",
+        tests: summary.overAllResult.flaky,
+        fill: "var(--color-flaky)",
+      },
+    ],
+    [
+      summary.overAllResult.pass,
+      summary.overAllResult.fail,
+      summary.overAllResult.skip,
+      summary.overAllResult.retry,
+      summary.overAllResult.flaky,
+    ]
+  );
   const id = "overallExecutionChart";
   const [activestatus, setActivestatus] = React.useState(() => {
     const firstAvailable = summaryChartData.find((item) => item.tests > 0);

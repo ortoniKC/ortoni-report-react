@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useDeferredValue } from "react";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -24,6 +24,7 @@ export function FilterBar({ flattened, onFilter }: FilterBarProps) {
   const [project, setProject] = useState<string | null>(null);
   const [tag, setTag] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search);
 
   // Memoize unique values for dropdowns
   const statuses = useMemo(
@@ -42,21 +43,20 @@ export function FilterBar({ flattened, onFilter }: FilterBarProps) {
   );
 
   const filtered = useMemo(() => {
+    const query = deferredSearch.trim().toLowerCase();
     return flattened.filter((t) => {
-      const matchesStatus = status ? t.status === status : true;
-      const matchesProject = project ? t.projectName === project : true;
-      const matchesSearch =
-        search.length > 0
-          ? [t.title, t.filePath, t.suite]
-            .join(" ")
-            .toLowerCase()
-            .includes(search.toLowerCase())
-          : true;
-      const matchesTag = tag ? t.testTags.includes(tag) : true;
-
-      return matchesStatus && matchesProject && matchesSearch && matchesTag;
+      if (status && t.status !== status) return false;
+      if (project && t.projectName !== project) return false;
+      if (tag && !t.testTags.includes(tag)) return false;
+      if (query) {
+        const titleMatch = t.title?.toLowerCase().includes(query);
+        const fileMatch = t.filePath?.toLowerCase().includes(query);
+        const suiteMatch = t.suite?.toLowerCase().includes(query);
+        if (!titleMatch && !fileMatch && !suiteMatch) return false;
+      }
+      return true;
     });
-  }, [flattened, status, project, search, tag]);
+  }, [flattened, status, project, deferredSearch, tag]);
 
   // Send filtered data back using useEffect
   useEffect(() => {

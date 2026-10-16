@@ -20,7 +20,7 @@ export const GlancePage = memo(
     tests: Record<string, Record<string, TestResultItem[]>>;
     showProject: Preferences;
   }) => {
-    const { tests, showProject } = props;
+    const { tests } = props;
 
     // Flatten suites → tests
     const flattened = useMemo(() => {
@@ -34,7 +34,7 @@ export const GlancePage = memo(
           suite: suite.name,
         })),
       );
-    }, [tests, showProject]);
+    }, [tests]);
 
     const [filtered, setFiltered] = useState(flattened);
     const [page, setPage] = useState(1);
