@@ -36,7 +36,7 @@ export function TruncatedTooltip({
     <Tag
       ref={ref as any}
       onMouseEnter={checkOverflow}
-      className={cn(className, "truncate", isOverflowing && "cursor-help")}
+      className={cn("truncate block max-w-full min-w-0", className, isOverflowing && "cursor-help")}
     >
       {text}
     </Tag>
@@ -51,7 +51,7 @@ export function TruncatedTooltip({
       <TooltipTrigger asChild>
         {element}
       </TooltipTrigger>
-      <TooltipContent side="top" align="start" className="max-w-md break-words">
+      <TooltipContent side="top" align="start" className="max-w-lg break-words [word-break:break-word] max-h-60 overflow-y-auto">
         {text}
       </TooltipContent>
     </Tooltip>

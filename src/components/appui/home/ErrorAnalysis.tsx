@@ -61,61 +61,69 @@ export const ErrorAnalysis = memo(({ testResult }: ErrorAnalysisProps) => {
                     </Badge>
                 </div>
 
-                <Accordion type="single" collapsible className="w-full space-y-2.5">
+                <Accordion type="single" collapsible className="w-full min-w-0 space-y-2.5">
                     {errorGroups.slice(0, 5).map((group, index) => (
                         <AccordionItem
                             key={`pattern-${index}`}
                             value={`error-${index}`}
-                            className="border border-border/30 rounded-xl px-3 sm:px-4 bg-background/40 dark:bg-background/20 backdrop-blur-sm transition-all duration-300 hover:border-border/80 hover:bg-background/60 shadow-sm"
+                            className="border border-border/30 rounded-xl px-3 sm:px-4 bg-background/40 dark:bg-background/20 backdrop-blur-sm transition-all duration-300 hover:border-border/80 hover:bg-background/60 shadow-sm w-full min-w-0 overflow-hidden"
                         >
-                            <AccordionTrigger className="hover:no-underline py-3">
-                                <div className="flex items-center gap-3 text-left w-full mr-4">
+                            <AccordionTrigger className="hover:no-underline py-3 w-full min-w-0">
+                                <div className="flex items-center gap-3 text-left w-full min-w-0 mr-2 sm:mr-4 overflow-hidden">
                                     <div className="flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground font-semibold text-xs border border-border/40">
                                         {group.count}
                                     </div>
-                                    <div className="flex-1 min-w-0">
+                                    <div className="flex-1 min-w-0 overflow-hidden">
                                         <TruncatedTooltip
                                             as="p"
                                             text={group.message.split("\n")[0]}
-                                            className="text-xs font-semibold leading-none mb-1 text-foreground group-hover:text-primary transition-colors"
+                                            className="text-xs font-semibold leading-normal mb-1 text-foreground group-hover:text-primary transition-colors block w-full truncate"
                                         />
-                                        <p className="text-[11px] text-muted-foreground">
+                                        <p className="text-[11px] text-muted-foreground truncate">
                                             Affecting {group.tests.length} {group.tests.length === 1 ? "test" : "tests"}
                                         </p>
                                     </div>
                                 </div>
                             </AccordionTrigger>
-                            <AccordionContent className="pt-0 pb-3">
-                                <div className="pl-10.5 space-y-3">
+                            <AccordionContent className="pt-0 pb-3 w-full min-w-0">
+                                <div className="pl-3 sm:pl-10.5 space-y-3 w-full min-w-0 overflow-hidden">
                                     <div
-                                        className="bg-muted/40 dark:bg-muted/20 rounded-xl p-3 font-mono text-[11px] whitespace-pre-wrap break-all border border-border/40 overflow-x-auto max-h-48 overflow-y-auto scrollbar-thin scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent text-foreground/90 shadow-inner"
+                                        className="bg-muted/40 dark:bg-muted/20 rounded-xl p-3 font-mono text-[11px] whitespace-pre-wrap break-all [word-break:break-word] border border-border/40 overflow-x-auto max-h-48 overflow-y-auto scrollbar-thin scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent text-foreground/90 shadow-inner w-full min-w-0 max-w-full"
                                         dangerouslySetInnerHTML={{ __html: group.displayMessage }}
                                     />
-                                    <div className="space-y-1.5">
+                                    <div className="space-y-1.5 w-full min-w-0">
                                         <p className="text-[9.5px] font-bold uppercase tracking-wider text-muted-foreground mb-1.5 flex items-center gap-1.5">
                                             Impacted Tests
                                         </p>
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 w-full min-w-0">
                                             {group.tests.map((test) => (
                                                 <motion.div
                                                     whileHover={{ y: -1.5 }}
                                                     key={test.key}
-                                                    className="flex items-start gap-2.5 p-2.5 rounded-lg border border-border/40 bg-card/50 dark:bg-card/20 text-[11px] hover:border-border hover:bg-muted/50 transition-all duration-300 cursor-pointer group flex-1 min-w-0"
+                                                    className="flex items-start gap-2.5 p-2.5 rounded-lg border border-border/40 bg-card/50 dark:bg-card/20 text-[11px] hover:border-border hover:bg-muted/50 transition-all duration-300 cursor-pointer group min-w-0 w-full overflow-hidden"
                                                     onClick={() => navigate(`/tests?id=${test.key}`)}
                                                 >
                                                     <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-muted border border-border/40 group-hover:bg-background group-hover:border-border transition-all duration-300">
                                                         <TestTube2 className="h-3 w-3 text-muted-foreground group-hover:text-foreground transition-colors" />
                                                     </div>
-                                                    <div className="min-w-0 flex-1">
+                                                    <div className="min-w-0 flex-1 overflow-hidden">
                                                         <TruncatedTooltip
                                                             as="p"
                                                             text={test.title}
-                                                            className="font-medium leading-normal text-xs text-foreground group-hover:text-primary transition-colors"
+                                                            className="font-medium leading-normal text-xs text-foreground group-hover:text-primary transition-colors block w-full truncate"
                                                         />
-                                                        <div className="flex items-center gap-1 text-[10px] text-muted-foreground mt-0.5">
-                                                            <span className="truncate">{test.filePath}</span>
-                                                            <ChevronRight className="h-2 w-2 text-muted-foreground/50" />
-                                                            <span className="shrink-0 font-medium">{test.projectName}</span>
+                                                        <div className="flex items-center gap-1 text-[10px] text-muted-foreground mt-0.5 w-full min-w-0">
+                                                            <span className="truncate flex-1 min-w-0" title={test.filePath}>
+                                                                {test.filePath}
+                                                            </span>
+                                                            {test.projectName && (
+                                                                <>
+                                                                    <ChevronRight className="h-2 w-2 text-muted-foreground/50 shrink-0" />
+                                                                    <span className="shrink-0 font-medium max-w-[120px] truncate" title={test.projectName}>
+                                                                        {test.projectName}
+                                                                    </span>
+                                                                </>
+                                                            )}
                                                         </div>
                                                     </div>
                                                 </motion.div>
