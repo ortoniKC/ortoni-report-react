@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Share2, Check, Copy, Slack, MessageSquareText } from "lucide-react";
+import { Share2, Check, Copy, Slack, MessageSquareText, Terminal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
     DropdownMenu,
@@ -12,6 +12,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { TestResultItem } from "@/lib/types/OrtoniReportData";
+import { generatePlaywrightCommand } from "@/lib/repro-utils";
 
 export function TestExportActions({ test }: { test: TestResultItem }) {
     const [copied, setCopied] = useState(false);
@@ -26,13 +27,15 @@ export function TestExportActions({ test }: { test: TestResultItem }) {
             .trim();
     };
 
-    const copyToClipboard = (format: 'slack' | 'jira' | 'link') => {
+    const copyToClipboard = (format: 'slack' | 'jira' | 'link' | 'repro') => {
         const reportUrl = window.location.href;
 
         let text = "";
 
         if (format === 'link') {
             text = reportUrl;
+        } else if (format === 'repro') {
+            text = generatePlaywrightCommand(test, "headed");
         } else {
             const errorMsg = test.errors.length > 0 ? getCleanErrorMessage(test.errors[0]) : "No errors logged.";
 
@@ -68,8 +71,13 @@ export function TestExportActions({ test }: { test: TestResultItem }) {
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuLabel>Copy Summary</DropdownMenuLabel>
+                <DropdownMenuLabel>Developer Actions</DropdownMenuLabel>
+                <DropdownMenuItem onClick={() => copyToClipboard('repro')} className="gap-2 cursor-pointer">
+                    <Terminal className="h-4 w-4 text-primary" />
+                    <span>Copy CLI Repro</span>
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
+                <DropdownMenuLabel>Share & Export</DropdownMenuLabel>
                 <DropdownMenuItem onClick={() => copyToClipboard('slack')} className="gap-2 cursor-pointer">
                     <Slack className="h-4 w-4" />
                     <span>Copy for Slack</span>
